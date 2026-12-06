@@ -1,0 +1,17 @@
+{
+  "name": "product-recommender-ext",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "shared",
+    "extension",
+    "server"
+  ],
+  "scripts": {
+    "dev:server": "npm --workspace=server run dev",
+    "dev:ext": "npm --workspace=extension run dev",
+    "build": "npm --workspace=shared run build && npm --workspace=server run build && npm --workspace=extension run build",
+    "typecheck": "npm --workspace=shared run build && npm --workspace=server run typecheck && npm --workspace=extension run typecheck",
+    "test": "npm --workspace=server run test && npm --workspace=extension run test"
+  }
+}

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Product Recommender</title>
+    <link rel="stylesheet" href="/src/sidepanel/styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header>
+        <h1>Product Recommender</h1>
+        <p class="subtitle">Preference traits + Axioms rules + live search</p>
+      </header>
+
+      <section class="card">
+        <h2>1. Products You Like</h2>
+        <form id="add-liked-form" class="row">
+          <input id="liked-name" type="text" placeholder="e.g. Sony WH-1000XM5 or rhode Glazing Milk" required />
+          <button type="submit">Add</button>
+        </form>
+        <button id="save-current-btn" type="button" class="secondary">
+          Save Current Tab as Liked
+        </button>
+        <ul id="liked-list" class="list"></ul>
+        <button id="build-rules-btn" type="button">Build Rules</button>
+      </section>
+
+      <section class="card">
+        <h2>2. Active Rules</h2>
+        <div id="rules-output" class="muted">Add liked products and click "Build Rules".</div>
+      </section>
+
+      <section class="card">
+        <h2>3. Audit Current Page</h2>
+        <button id="audit-page-btn" type="button">Check This Product Page</button>
+        <div id="audit-output" class="muted">Open any product page to audit it.</div>
+      </section>
+
+      <section class="card">
+        <h2>4. Find Matches</h2>
+        <button id="recommend-btn" type="button">Search Matching Products</button>
+        <div id="recommend-output" class="muted">Requires active rules.</div>
+      </section>
+    </main>
+
+    <script type="module" src="/src/sidepanel/main.ts"></script>
+  </body>
+</html>
