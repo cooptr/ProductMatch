@@ -1,32 +1,37 @@
 import { serve } from '@hono/node-server';
-import { Hono } from 'hono';
-import { cors } from 'hono/cors';
-import { auditRoute } from './routes/audit.js';
-import { checkStatusRoute } from './routes/check-status.js';
-import { recommendRoute } from './routes/recommend.js';
-import { rulesRoute } from './routes/rules.js';
+import { createApp } from './app.js';
+import { ConfigError, describeConfig, loadConfig } from './config.js';
+import { createServices } from './services.js';
 
-const app = new Hono();
-const allowedOrigin = process.env.ALLOWED_EXTENSION_ORIGIN ?? '*';
+// Local development: read server/.env when present. Deployed environments set real env vars.
+try {
+  process.loadEnvFile('.env');
+} catch {
+  // No .env file: fine.
+}
 
-app.use(
-  '/api/*',
-  cors({
-    origin: allowedOrigin,
-    allowMethods: ['GET', 'POST', 'OPTIONS'],
-    allowHeaders: ['Content-Type'],
-  }),
-);
+let config;
+try {
+  config = loadConfig();
+} catch (err) {
+  if (err instanceof ConfigError) {
+    console.error(`[productmatch] ${err.message}`);
+    process.exit(1);
+  }
+  throw err;
+}
 
-app.get('/health', (c) => c.json({ ok: true }));
-app.route('/api', rulesRoute);
-app.route('/api', auditRoute);
-app.route('/api', checkStatusRoute);
-app.route('/api', recommendRoute);
-
-const port = Number(process.env.PORT ?? 3000);
-serve({ fetch: app.fetch, port }, () => {
-  console.log(`Product Recommender API listening on http://localhost:${port}`);
+const app = createApp(config, createServices(config));
+const server = serve({ fetch: app.fetch, port: config.port, hostname: config.host }, (addr) => {
+  console.log(`[productmatch] listening on http://${config.host}:${addr.port} ${describeConfig(config)}`);
+  if (config.mode === 'mock') {
+    console.warn('[productmatch] MOCK_MODE is on: every answer is fixture data and is labelled as such.');
+  }
 });
 
-export { app };
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.on(signal, () => {
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 5000).unref();
+  });
+}

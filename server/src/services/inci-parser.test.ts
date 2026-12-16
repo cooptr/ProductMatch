@@ -1,20 +1,8 @@
-import type { RuleProfile } from '@product-recommender/shared';
 import { describe, expect, it } from 'vitest';
+import { makeProfile } from '../test/fixtures.js';
 import { evaluateIngredientsAgainstProfile, parseInciList } from './inci-parser.js';
 
-const sampleProfile: RuleProfile = {
-  category: 'skincare-actives',
-  traits: {
-    category: 'skincare-actives',
-    avoid: ['fragrance'],
-    goals: ['barrier repair', 'brightening'],
-    features: ['ceramide', 'niacinamide', 'tranexamic acid'],
-  },
-  laws: [],
-  matchedTerms: [],
-  unaddressedTerms: [],
-  updatedAt: '2026-12-06T00:00:00.000Z',
-};
+const sampleProfile = makeProfile();
 
 describe('inci-parser', () => {
   it('flags fragrance and verifies ceramide + cholesterol pairing', () => {
