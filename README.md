@@ -4,6 +4,10 @@ A Chrome side-panel extension and a small API server. You pick products someone 
 
 It was built at the Holiday Shopping MCP Hackathon (Axioms.ai × Product.ai × SimplyCodes, Dec 6 2026) on the Axioms.ai MCP servers.
 
+<p align="center"><img src="docs/demo.gif" alt="ProductMatch side panel in mock mode: creating a list for Mom, adding two favorites, finding matches, and seeing which claims Axioms verified and which failed" width="360"></p>
+
+*The side panel in [mock mode](#mock-mode): make a list for someone, add things they like, and find matches. Each result shows which claims were verified, which failed or weren't settled, and who checked them. Every item is fixture data, labeled MOCK.*
+
 ## How it works
 
 ```
