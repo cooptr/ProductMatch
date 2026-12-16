@@ -1,54 +1,64 @@
 import type {
   AuditResult,
-  CheckStatusResponse,
+  ClaimCheck,
+  DealsResult,
   LikedItem,
   PageProduct,
   RecommendResponse,
   RuleProfile,
+  ServerInfo,
 } from '@product-recommender/shared';
+import { API_BASE_URL } from '../config';
 
-const DEFAULT_API_BASE = 'http://localhost:3000/api';
-
-async function postJson<TResponse>(path: string, body: unknown, apiBase = DEFAULT_API_BASE): Promise<TResponse> {
-  const res = await fetch(`${apiBase}${path}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`API ${path} failed (${res.status}): ${text}`);
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = 'ApiError';
   }
-  return (await res.json()) as TResponse;
 }
 
-/** Build or refresh a RuleProfile from the user's liked products. */
-export function buildRuleProfile(items: LikedItem[]): Promise<RuleProfile> {
-  return postJson<RuleProfile>('/rules', { items });
-}
-
-/** Audit the active product page against the user's RuleProfile. */
-export function auditPageProduct(
-  product: PageProduct,
-  profile: RuleProfile,
-  claimToVerify?: string,
-): Promise<AuditResult> {
-  return postJson<AuditResult>('/audit', { product, profile, claimToVerify });
-}
-
-/** Poll an async axioms_check job until a terminal state or timeout. */
-export async function getCheckStatus(
-  checkId: string,
-  apiBase = DEFAULT_API_BASE,
-): Promise<CheckStatusResponse> {
-  const res = await fetch(`${apiBase}/check/${encodeURIComponent(checkId)}`);
-  if (!res.ok) {
-    throw new Error(`Check status failed (${res.status})`);
+async function request<T>(path: string, init?: RequestInit, base = API_BASE_URL): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${base}${path}`, init);
+  } catch {
+    throw new ApiError(`Can't reach the ProductMatch server at ${base}. Is it running?`, 0);
   }
-  return (await res.json()) as CheckStatusResponse;
+  const text = await res.text();
+  let body: unknown;
+  try {
+    body = text ? JSON.parse(text) : null;
+  } catch {
+    body = null;
+  }
+  if (!res.ok) {
+    const msg = (body as { error?: string } | null)?.error ?? `Server error (${res.status}).`;
+    throw new ApiError(msg, res.status);
+  }
+  return body as T;
 }
 
-/** Search the web for live products matching the user's RuleProfile. */
-export function fetchRecommendations(profile: RuleProfile, goal?: string): Promise<RecommendResponse> {
-  return postJson<RecommendResponse>('/recommend', { profile, goal });
-}
+const postJson = <T>(path: string, body: unknown) =>
+  request<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+export const getServerInfo = () => request<ServerInfo>('/api/info');
+
+/** Steps 2-3: traits (LLM) + truths (axioms_consult). */
+export const buildRuleProfile = (items: LikedItem[]) => postJson<RuleProfile>('/api/rules', { items });
+
+/** Steps 4-6: search, candidates and verification. */
+export const fetchRecommendations = (profile: RuleProfile, goal?: string) =>
+  postJson<RecommendResponse>('/api/recommend', { profile, goal });
+
+/** Poll one pending axioms_check. */
+export const pollCheck = (checkId: string, claim: string) =>
+  request<ClaimCheck>(`/api/check/${encodeURIComponent(checkId)}?claim=${encodeURIComponent(claim.slice(0, 1500))}`);
+
+/** Reveal-only SimplyCodes offers for one merchant (counts toward the daily promo cap). */
+export const fetchDeals = (merchant: string) => postJson<DealsResult>('/api/deals', { merchant });
+
+export const auditPageProduct = (product: PageProduct, profile: RuleProfile, claim?: string) =>
+  postJson<AuditResult>('/api/audit', { product, profile, claim });

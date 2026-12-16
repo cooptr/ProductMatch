@@ -1,50 +1,36 @@
-import type { LikedItem, RuleProfile } from '@product-recommender/shared';
+import { defaultEnv, loadFrom, type ListsState } from './lists';
 
-const KEYS = {
-  likedItems: 'likedItems',
-  ruleProfile: 'ruleProfile',
-  pendingChecks: 'pendingChecks',
-} as const;
+/** chrome.storage.local persistence for the favorite lists. */
 
-export interface PendingCheckRecord {
-  checkId: string;
-  url: string;
-  claim: string;
-  startedAt: string;
-}
+const KEY = 'productmatch.lists.v2';
+const LEGACY_KEYS = ['likedItems', 'ruleProfile', 'pendingChecks'];
 
-/** Read the user's saved liked products from extension local storage. */
-export async function getLikedItems(): Promise<LikedItem[]> {
-  const result = await chrome.storage.local.get(KEYS.likedItems);
-  return (result[KEYS.likedItems] as LikedItem[] | undefined) ?? [];
-}
+let cache: ListsState | null = null;
+let queue: Promise<unknown> = Promise.resolve();
 
-/** Persist the user's liked products list. */
-export async function saveLikedItems(items: LikedItem[]): Promise<void> {
-  await chrome.storage.local.set({ [KEYS.likedItems]: items });
-}
-
-/** Read the cached RuleProfile derived from liked items. */
-export async function getRuleProfile(): Promise<RuleProfile | null> {
-  const result = await chrome.storage.local.get(KEYS.ruleProfile);
-  return (result[KEYS.ruleProfile] as RuleProfile | undefined) ?? null;
-}
-
-/** Persist the derived RuleProfile, or clear it when null. */
-export async function saveRuleProfile(profile: RuleProfile | null): Promise<void> {
-  if (!profile) {
-    await chrome.storage.local.remove(KEYS.ruleProfile);
-    return;
+export async function loadState(): Promise<ListsState> {
+  if (cache) return cache;
+  const raw = await chrome.storage.local.get([KEY, 'likedItems']);
+  const state = loadFrom({ state: raw[KEY], legacyItems: raw.likedItems }, defaultEnv);
+  if (!raw[KEY]) {
+    await chrome.storage.local.set({ [KEY]: state });
+    await chrome.storage.local.remove(LEGACY_KEYS);
   }
-  await chrome.storage.local.set({ [KEYS.ruleProfile]: profile });
+  cache = state;
+  return state;
 }
 
-/** Track pending async claim checks so MV3 service worker restarts do not lose them. */
-export async function getPendingChecks(): Promise<PendingCheckRecord[]> {
-  const result = await chrome.storage.local.get(KEYS.pendingChecks);
-  return (result[KEYS.pendingChecks] as PendingCheckRecord[] | undefined) ?? [];
-}
-
-export async function setPendingChecks(checks: PendingCheckRecord[]): Promise<void> {
-  await chrome.storage.local.set({ [KEYS.pendingChecks]: checks });
+/**
+ * Read-modify-write, serialized so two handlers (e.g. a finished search and a poll) cannot
+ * overwrite each other's changes.
+ */
+export function updateState(fn: (state: ListsState) => ListsState): Promise<ListsState> {
+  const run = queue.then(async () => {
+    const next = fn(await loadState());
+    cache = next;
+    await chrome.storage.local.set({ [KEY]: next });
+    return next;
+  });
+  queue = run.catch(() => undefined);
+  return run;
 }
