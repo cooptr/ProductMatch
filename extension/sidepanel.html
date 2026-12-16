@@ -3,44 +3,60 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Product Recommender</title>
+    <title>ProductMatch</title>
     <link rel="stylesheet" href="/src/sidepanel/styles.css" />
   </head>
   <body>
+    <div id="mode-banner" class="banner" role="status" hidden></div>
     <main class="container">
       <header>
-        <h1>Product Recommender</h1>
-        <p class="subtitle">Preference traits + Axioms rules + live search</p>
+        <h1>ProductMatch</h1>
+        <p class="subtitle">Find products like the ones you love. Claims are checked by Axioms.ai, stores by SimplyCodes.</p>
       </header>
 
-      <section class="card">
-        <h2>1. Products You Like</h2>
-        <form id="add-liked-form" class="row">
-          <input id="liked-name" type="text" placeholder="e.g. Sony WH-1000XM5 or rhode Glazing Milk" required />
-          <button type="submit">Add</button>
+      <section class="card" aria-labelledby="lists-heading">
+        <h2 id="lists-heading">Whose favorites?</h2>
+        <div class="row">
+          <select id="list-select" aria-label="Favorite list"></select>
+          <button id="list-new" type="button" class="secondary small">New</button>
+          <button id="list-rename" type="button" class="secondary small">Rename</button>
+          <button id="list-delete" type="button" class="secondary small danger">Delete</button>
+        </div>
+        <form id="list-form" class="row" hidden>
+          <input id="list-name" type="text" maxlength="40" aria-label="List name" placeholder="e.g. Mom, Sam's gift" />
+          <button id="list-form-submit" type="submit">Create</button>
+          <button id="list-form-cancel" type="button" class="secondary">Cancel</button>
         </form>
-        <button id="save-current-btn" type="button" class="secondary">
-          Save Current Tab as Liked
-        </button>
-        <ul id="liked-list" class="list"></ul>
-        <button id="build-rules-btn" type="button">Build Rules</button>
+        <div id="list-error" class="error" role="alert"></div>
       </section>
 
-      <section class="card">
-        <h2>2. Active Rules</h2>
-        <div id="rules-output" class="muted">Add liked products and click "Build Rules".</div>
+      <section class="card" aria-labelledby="items-heading">
+        <h2 id="items-heading">Favorites</h2>
+        <form id="add-liked-form" class="row">
+          <input id="liked-name" type="text" maxlength="300" placeholder="e.g. Sony WH-1000XM5 or rhode Glazing Milk" required />
+          <button id="add-liked-btn" type="submit">Add</button>
+        </form>
+        <button id="save-current-btn" type="button" class="secondary">Add the product in this tab</button>
+        <ul id="liked-list" class="items"></ul>
+        <div id="items-error" class="error" role="alert"></div>
       </section>
 
-      <section class="card">
-        <h2>3. Audit Current Page</h2>
-        <button id="audit-page-btn" type="button">Check This Product Page</button>
-        <div id="audit-output" class="muted">Open any product page to audit it.</div>
+      <section class="card" aria-labelledby="find-heading">
+        <h2 id="find-heading">Find matches</h2>
+        <input id="goal" type="text" maxlength="120" placeholder="Optional: what you're looking for (no names, please)" />
+        <button id="find-btn" type="button">Find matches</button>
+        <ol id="progress" class="progress" hidden></ol>
+        <div id="find-error" class="error" role="alert"></div>
+        <div id="profile-output"></div>
+        <div id="results-output"></div>
       </section>
 
-      <section class="card">
-        <h2>4. Find Matches</h2>
-        <button id="recommend-btn" type="button">Search Matching Products</button>
-        <div id="recommend-output" class="muted">Requires active rules.</div>
+      <section class="card" aria-labelledby="audit-heading">
+        <h2 id="audit-heading">Check this page</h2>
+        <input id="audit-claim" type="text" maxlength="300" placeholder="Optional claim to check, e.g. “this serum is fragrance-free”" />
+        <button id="audit-page-btn" type="button" class="secondary">Check this product page</button>
+        <div id="audit-error" class="error" role="alert"></div>
+        <div id="audit-output" class="muted">Uses the traits of the selected list.</div>
       </section>
     </main>
 

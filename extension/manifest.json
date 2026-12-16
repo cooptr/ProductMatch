@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "ProductMatch",
+  "version": "1.0.0",
+  "description": "Find products like the ones you (or someone you shop for) love, with claims checked by Axioms.ai and stores by SimplyCodes.",
+  "permissions": ["sidePanel", "activeTab", "scripting", "storage"],
+  "host_permissions": ["__API_ORIGIN__/*", "https://*/*", "http://*/*"],
+  "action": {
+    "default_title": "Open ProductMatch"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "background": {
+    "service_worker": "background/service-worker.js",
+    "type": "module"
+  }
+}

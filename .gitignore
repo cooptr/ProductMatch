@@ -4,3 +4,5 @@ server/.env
 .env
 *.tsbuildinfo
 .DS_Store
+.env.*.local
+extension/.env.production
